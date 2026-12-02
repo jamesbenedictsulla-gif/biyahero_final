@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Live Map - Biyahero{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Live Map</h1>
+  <span class="muted" id="updated">Loading...</span>
+</div>
+<p class="alert error" id="map-error" hidden></p>
+
+<div class="map-layout" id="live" data-selected="{{ selected }}" data-admin="{{ 1 if is_admin else 0 }}">
+  <div id="map" aria-label="Map of buses and stops"></div>
+
+  <aside class="card panel">
+    <label>Bus
+      <select id="bus-select"></select>
+    </label>
+    <p class="muted" id="route-text"></p>
+    <p class="seats" id="seat-text"></p>
+    <p class="status" id="status-text" aria-live="polite"></p>
+    <a class="btn" id="book-link" href="#">Book a seat</a>
+
+    {% if is_admin %}
+    <div class="admin-box">
+      <h4>Admin controls</h4>
+      <label>Trip speed
+        <select id="speed">
+          {% for s in speeds %}
+          <option value="{{ s }}" {{ 'selected' if s == 20 }}>{{ 'Real time' if s == 1 else '%dx faster (demo)'|format(s) }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <div class="actions">
+        <button class="btn" type="button" id="start">Start trip</button>
+        <button class="btn danger" type="button" id="end">End trip</button>
+      </div>
+      <p class="muted">To set a bus position by hand, drag its marker while it has no trip.</p>
+    </div>
+    {% endif %}
+
+    <h4>Stop points</h4>
+    <ol class="timeline" id="timeline"></ol>
+    <p class="muted">Positions are simulated from the trip start time
+      (straight lines between stops), not GPS.</p>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+<script src="{{ url_for('static', filename='map.js') }}"></script>
+{% endblock %}

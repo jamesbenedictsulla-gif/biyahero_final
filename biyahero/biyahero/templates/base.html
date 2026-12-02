@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Biyahero{% endblock %}</title>
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <nav class="navbar">
+    <a class="brand" href="{{ url_for('home') }}">Biyahero</a>
+    <div class="links">
+      <a href="{{ url_for('home') }}">Buses</a>
+      <a href="{{ url_for('live_map') }}">Live Map</a>
+      <a href="{{ url_for('stops') }}">Stops</a>
+      <a href="{{ url_for('distances') }}">Distances</a>
+      <a href="{{ url_for('bookings') }}">{{ 'Bookings' if is_admin else 'My Bookings' }}</a>
+      {% if current_user %}
+        <span>Hi, {{ current_user }}{{ ' (admin)' if is_admin }}</span>
+        <a href="{{ url_for('logout') }}">Logout</a>
+      {% else %}
+        <a href="{{ url_for('login') }}">Login</a>
+        <a href="{{ url_for('register') }}">Register</a>
+      {% endif %}
+    </div>
+  </nav>
+
+  <main class="container {% block main_class %}{% endblock %}">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="alert {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

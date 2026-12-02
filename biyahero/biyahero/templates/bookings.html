@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="center-title">{{ 'All Current Bookings' if is_admin else 'My Bookings' }}</h1>
+
+<div class="table-scroll">
+<table class="center">
+  <thead>
+    <tr><th>#</th><th>Bus</th><th>Seat</th><th>Passenger</th><th>Booked at</th><th></th></tr>
+  </thead>
+  <tbody>
+  {% for b in bookings %}
+    <tr>
+      <td>{{ b.booking_id }}</td>
+      <td>{{ bus_names.get(b.bus_id, b.bus_id) }} <small>[{{ b.bus_id }}]</small></td>
+      <td><span class="seat-badge">{{ b.seat_no or '-' }}</span></td>
+      <td>{{ b.passenger_name }}</td>
+      <td>{{ b.created_at }}</td>
+      <td class="actions center-actions">
+        <a class="btn secondary" href="{{ url_for('live_map', bus=b.bus_id) }}">Track</a>
+        <form method="POST" action="{{ url_for('cancel_booking', booking_id=b.booking_id) }}"
+              onsubmit="return confirm('Cancel this booking?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn danger">Cancel</button>
+        </form>
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6">No bookings yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

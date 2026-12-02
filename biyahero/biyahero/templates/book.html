@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="center-title">Choose your seat</h1>
+
+<form method="POST" id="seat-form" class="booking"
+      data-url="{{ url_for('api_seats', bus_id=bus.bus_id) }}" data-max="{{ max_seats }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="cabin">
+    <div class="cabin-front">
+      <span class="door">Door</span>
+      <span class="driver">Driver</span>
+    </div>
+    <div class="seat-grid">
+      {% for n in range(1, bus.capacity + 1) %}
+        {% set taken = n in seats.taken %}
+        {% set mine = n in seats.mine %}
+        {# columns 1-2 are left of the aisle, 4-5 are right #}
+        <label class="seat col{{ (n - 1) % 4 + 1 }} {{ 'mine' if mine else 'taken' if taken }}"
+               title="{{ 'Seat %d: %s'|format(n, seats.names[n]) if n in seats.names else 'Seat %d'|format(n) }}">
+          <input type="checkbox" name="seats" value="{{ n }}" {{ 'disabled' if taken }}
+                 aria-label="Seat {{ n }}">
+          <span>{{ n }}</span>
+        </label>
+      {% endfor %}
+    </div>
+    <div class="cabin-back">Back</div>
+  </div>
+
+  <div class="card summary">
+    <h3>{{ bus.name }} <small>[{{ bus.bus_id }}]</small></h3>
+    <p class="muted">{{ bus.route }}</p>
+    <p class="seats {{ 'full' if bus.seats_left == 0 }}" id="seats-left">
+      {{ bus.seats_left }} / {{ bus.capacity }} seats left
+    </p>
+
+    <ul class="legend">
+      <li><i class="key free"></i> Available</li>
+      <li><i class="key picked"></i> Selected</li>
+      <li><i class="key mine"></i> Yours</li>
+      <li><i class="key taken"></i> Taken</li>
+    </ul>
+
+    <p aria-live="polite">Selected: <strong id="picked">none</strong></p>
+    <p class="alert error" id="seat-notice" hidden></p>
+
+    <label>Passenger name
+      <input name="passenger_name" maxlength="60" placeholder="Blank = {{ current_user }}">
+    </label>
+    <p class="muted">Up to {{ max_seats }} seats per booking.</p>
+    <button class="btn" id="confirm" {{ 'disabled' if bus.seats_left == 0 }}>Confirm booking</button>
+    <a class="btn secondary" href="{{ url_for('live_map', bus=bus.bus_id) }}">Track bus</a>
+    <a class="btn secondary" href="{{ url_for('home') }}">Back</a>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='seats.js') }}"></script>
+{% endblock %}

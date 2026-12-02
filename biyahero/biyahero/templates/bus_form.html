@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ 'Edit bus' if editing else 'Add bus' }}</h1>
+
+{# 'bus' is a Bus object when editing, or the submitted form (dict-like) when adding #}
+{% set v = bus if bus is mapping else {
+  'bus_id': bus.bus_id, 'name': bus.name, 'route': bus.route,
+  'latitude': bus.latitude, 'longitude': bus.longitude, 'capacity': bus.capacity} %}
+
+{% macro via_row(chosen) %}
+<div class="via-row">
+  <select name="route_via" aria-label="Stop point">
+    <option value="">Choose a stop</option>
+    {% for s in stops %}
+    <option value="{{ s.stop_id }}" {{ 'selected' if s.stop_id == chosen }}>{{ s.name }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn secondary" type="button" data-move="up" aria-label="Move up">&uarr;</button>
+  <button class="btn danger" type="button" data-move="remove" aria-label="Remove">&times;</button>
+</div>
+{% endmacro %}
+
+<div class="card narrow">
+<form method="POST">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Bus ID
+    <input name="bus_id" value="{{ v.get('bus_id', '') }}" required
+           {{ 'readonly' if editing }}>
+  </label>
+  <label>Name
+    <input name="name" value="{{ v.get('name', '') }}" required>
+  </label>
+  <label>Route: from
+    <select name="route_from" required>
+      <option value="" disabled {{ 'selected' if not route_from }}>Choose a stop</option>
+      {% for s in stops %}
+      <option value="{{ s.stop_id }}" {{ 'selected' if s.stop_id == route_from }}>{{ s.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <fieldset class="via">
+    <legend>Stop points in between (in driving order)</legend>
+    <div id="via-list">
+      {% for chosen in route_via %}{{ via_row(chosen) }}{% endfor %}
+    </div>
+    <button class="btn secondary" type="button" id="add-via">+ Add stop point</button>
+    <template id="via-template">{{ via_row('') }}</template>
+  </fieldset>
+  <label>Route: to
+    <select name="route_to" required>
+      <option value="" disabled {{ 'selected' if not route_to }}>Choose a stop</option>
+      {% for s in stops %}
+      <option value="{{ s.stop_id }}" {{ 'selected' if s.stop_id == route_to }}>{{ s.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% if editing %}
+  <label>Latitude (-90 to 90)
+    <input name="latitude" type="number" step="any" min="-90" max="90"
+           value="{{ v.get('latitude', '') }}" required>
+  </label>
+  <label>Longitude (-180 to 180)
+    <input name="longitude" type="number" step="any" min="-180" max="180"
+           value="{{ v.get('longitude', '') }}" required>
+  </label>
+  {% endif %}
+  <label>Capacity (1 to {{ max_capacity }} seats)
+    <input name="capacity" type="number" min="1" max="{{ max_capacity }}"
+           value="{{ v.get('capacity', '') }}" required>
+  </label>
+  {% if editing %}<p class="muted">Changing the route stops ends any trip in progress.</p>{% endif %}
+  <button class="btn">Save</button>
+  <a class="btn secondary" href="{{ url_for('home') }}">Cancel</a>
+</form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const list = document.getElementById("via-list");
+  document.getElementById("add-via").addEventListener("click", () => {
+    list.append(document.getElementById("via-template").content.cloneNode(true));
+  });
+  list.addEventListener("click", (event) => {
+    const action = event.target.dataset.move;
+    const row = event.target.closest(".via-row");
+    if (action === "remove") row.remove();
+    if (action === "up" && row.previousElementSibling) row.previousElementSibling.before(row);
+  });
+</script>
+{% endblock %}
